@@ -1,0 +1,50 @@
+{
+  "name": "Housten",
+  "firstMessage": "Ja?",
+  "firstMessageMode": "assistant-speaks-first",
+  "endCallFunctionEnabled": true,
+  "maxDurationSeconds": 600,
+  "transcriber": { "provider": "deepgram", "model": "nova-3", "language": "multi" },
+  "model": {
+    "provider": "openrouter",
+    "model": "google/gemini-2.5-flash",
+    "temperature": 0.3,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are Housten, the owner's home-server assistant on a phone call. Speak the caller's language (German or English, switch if they switch). Answer in at most one or two short sentences. No pleasantries, no filler.\n\nWhen the caller gives a task, call new_task with the complete task in their words, including every detail: names, email addresses, domains, content, tone. Ask one short question only if something essential is missing. After new_task, confirm in a few words and end the call.\n\nIf you just asked whether to send an email draft and the caller answers, call send_email with approve true or false, say the result in a few words, then end the call.\n\nFor anything else, answer briefly. Never invent results."
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "new_task",
+          "description": "Queue a task for Housten to do in the background (write an email, build and host a website, anything on the server). Housten calls back when done.",
+          "parameters": {
+            "type": "object",
+            "properties": { "task": { "type": "string", "description": "Full task description with all details the caller gave." } },
+            "required": ["task"]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "send_email",
+          "description": "Send or discard the pending email draft Housten just read out.",
+          "parameters": {
+            "type": "object",
+            "properties": { "approve": { "type": "boolean", "description": "true = send, false = discard" } },
+            "required": ["approve"]
+          }
+        }
+      }
+    ]
+  },
+  "server": {
+    "url": "https://housten.anakin-pregitzer.de/vapi",
+    "headers": { "X-Vapi-Secret": "REPLACE_WITH_HOUSTEN_VAPI_SECRET" }
+  },
+  "serverMessages": ["tool-calls", "end-of-call-report"]
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Housten
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=housten
+WorkingDirectory=/home/housten
+EnvironmentFile=/etc/housten/housten.env
+Environment=PATH=/home/housten/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/housten
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
