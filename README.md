@@ -31,7 +31,17 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o housten .
 ### 1. VM (Debian host)
 
 ```sh
-sudo apt install qemu-kvm libvirt-daemon-system virtinst
+sudo apt install qemu-kvm libvirt-daemon-system virtinst iptables-persistent
+
+# libvirt NAT network (not active by default on some installs)
+sudo virsh net-info default >/dev/null 2>&1 || sudo virsh net-define /usr/share/libvirt/networks/default.xml
+sudo virsh net-start default 2>/dev/null; sudo virsh net-autostart default
+
+# Docker (Dokploy) sets FORWARD policy DROP -> VM has no internet. Allow the libvirt bridge:
+sudo iptables -I DOCKER-USER -i virbr0 -j ACCEPT
+sudo iptables -I DOCKER-USER -o virbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+sudo netfilter-persistent save
+
 sudo virt-install --name housten --vcpus 2 --memory 6144 --disk size=40 \
   --os-variant debian13 --location https://deb.debian.org/debian/dists/trixie/main/installer-amd64/ \
   --network network=default --graphics none --extra-args console=ttyS0
