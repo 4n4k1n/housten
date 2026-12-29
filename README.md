@@ -52,25 +52,31 @@ Inside the VM (find IP: `sudo virsh net-dhcp-leases default`, then ssh in; conso
 
 ```sh
 sudo sed -i 's/^GRUB_CMDLINE_LINUX=""/GRUB_CMDLINE_LINUX="console=ttyS0"/' /etc/default/grub && sudo update-grub
-sudo adduser --disabled-password housten
-sudo apt install git curl
-sudo -iu housten
-curl -fsSL https://claude.ai/install.sh | bash   # installs claude to ~/.local/bin
-claude setup-token                                # log in with Claude Max, copy the token
-git clone <your github repo> ~/housten-src
-cp ~/housten-src/agent/CLAUDE.md ~/CLAUDE.md
-```
 
-Then, as root:
+# Go (Debian's package is too old, need >= 1.26)
+sudo apt install -y git curl
+curl -fsSL https://go.dev/dl/go1.26.4.linux-amd64.tar.gz | sudo tar -C /usr/local -xz
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc && source ~/.bashrc
 
-```sh
-cp housten /usr/local/bin/        # built above, or build in the VM with Go
-mkdir -p /etc/housten && cp deploy/housten.env.example /etc/housten/housten.env
-chmod 600 /etc/housten/housten.env && chown root:root /etc/housten/housten.env
-cp deploy/housten.service /etc/systemd/system/
-systemctl enable --now housten
+# build (private repo: GitHub token as password)
+git clone https://github.com/<you>/housten.git ~/housten
+cd ~/housten && go build -o housten . && sudo cp housten /usr/local/bin/
+
+# agent user, no sudo
+sudo adduser --disabled-password --gecos "" housten
+sudo cp agent/CLAUDE.md /home/housten/CLAUDE.md && sudo chown housten:housten /home/housten/CLAUDE.md
+sudo -iu housten bash -c 'curl -fsSL https://claude.ai/install.sh | bash && ~/.local/bin/claude setup-token'
+# -> save token as CLAUDE_CODE_OAUTH_TOKEN
+
+# service (fill the env file before starting, housten exits on missing values)
+sudo mkdir -p /etc/housten && sudo cp deploy/housten.env.example /etc/housten/housten.env
+sudo chmod 600 /etc/housten/housten.env
+sudo cp deploy/housten.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now housten
 journalctl -u housten -f
 ```
+
+Update later: `cd ~/housten && git pull && go build -o housten . && sudo cp housten /usr/local/bin/ && sudo systemctl restart housten`
 
 The VM reaches Gitea and Dokploy through the host's LAN IP. It gets no SSH keys to the host and no Docker socket.
 
