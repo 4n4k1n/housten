@@ -33,7 +33,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o housten .
 ```sh
 sudo apt install qemu-kvm libvirt-daemon-system virtinst
 sudo virt-install --name housten --vcpus 2 --memory 6144 --disk size=40 \
-  --os-variant debian12 --location https://deb.debian.org/debian/dists/bookworm/main/installer-amd64/ \
+  --os-variant debian13 --location https://deb.debian.org/debian/dists/trixie/main/installer-amd64/ \
   --network network=default --graphics none --extra-args console=ttyS0
 sudo virsh autostart housten
 ```
