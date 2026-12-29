@@ -48,9 +48,10 @@ sudo virt-install --name housten --vcpus 2 --memory 6144 --disk size=40 \
 sudo virsh autostart housten
 ```
 
-Inside the VM:
+Inside the VM (find IP: `sudo virsh net-dhcp-leases default`, then ssh in; console shows nothing until grub fix):
 
 ```sh
+sudo sed -i 's/^GRUB_CMDLINE_LINUX=""/GRUB_CMDLINE_LINUX="console=ttyS0"/' /etc/default/grub && sudo update-grub
 sudo adduser --disabled-password housten
 sudo apt install git curl
 sudo -iu housten
